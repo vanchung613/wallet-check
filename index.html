@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc — Early Wallet Checker</title>
+  <meta name="description" content="Check when your wallet first joined the Arc Testnet blockchain." />
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ─── Reset ─── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: #0f1923;
+      color: #e8edf3;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ─── Background ─── */
+    .bg-arc {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(160deg, #0f1923 0%, #162133 40%, #1a2a40 60%, #0f1923 100%);
+    }
+
+    .bg-arc::after {
+      content: '';
+      position: absolute;
+      top: -30%;
+      right: -20%;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transform: rotate(-15deg);
+    }
+
+    .bg-arc .arc-line {
+      position: absolute;
+      top: 10%;
+      right: 5%;
+      width: 500px;
+      height: 500px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: 50%;
+      clip-path: inset(0 0 50% 0);
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── Nav ─── */
+    .nav {
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .nav-logo {
+      width: 38px;
+      height: 38px;
+      position: relative;
+    }
+
+    .nav-logo svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .nav-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.55);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+    }
+
+    .nav-links .btn-outline {
+      padding: 8px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      color: rgba(255, 255, 255, 0.8);
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .nav-links .btn-outline:hover {
+      border-color: rgba(255, 255, 255, 0.5);
+      color: #fff;
+    }
+
+    /* ─── Main Content ─── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px 60px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ─── Tag ─── */
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: #c8956c;
+      letter-spacing: 2px;
+      margin-bottom: 24px;
+    }
+
+    /* ─── Heading ─── */
+    .heading {
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .subtext {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.45);
+      text-align: center;
+      line-height: 1.6;
+      max-width: 420px;
+      margin-bottom: 40px;
+    }
+
+    /* ─── Input Area ─── */
+    .input-wrap {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-field {
+      flex: 1;
+      padding: 15px 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #e8edf3;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-field::placeholder {
+      color: rgba(255, 255, 255, 0.2);
+    }
+
+    .input-field:focus {
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.04);
+    }
+
+    .input-field.err {
+      border-color: #ef4444;
+    }
+
+    .btn-check {
+      padding: 15px 28px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-check:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-check:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #ef4444;
+      min-height: 16px;
+      margin-bottom: 20px;
+      align-self: flex-start;
+    }
+
+    /* ─── Spinner ─── */
+    .spin {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: sp 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes sp {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ─── Results ─── */
+    .results-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      overflow: hidden;
+      animation: fadeUp 0.4s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .results-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .results-header .r-icon {
+      font-size: 28px;
+    }
+
+    .results-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .results-header.early h3 {
+      color: #4ade80;
+    }
+
+    .results-header.late h3 {
+      color: #5eead4;
+    }
+
+    .results-header.none h3 {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .results-header p {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.4);
+      margin-top: 2px;
+    }
+
+    .results-body {
+      padding: 4px 24px 20px;
+    }
+
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      font-size: 13px;
+    }
+
+    .r-row:last-child {
+      border-bottom: none;
+    }
+
+    .r-row .r-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .r-row .r-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e8edf3;
+      text-align: right;
+    }
+
+    .r-val.highlight {
+      color: #5eead4;
+    }
+
+    .r-val.green {
+      color: #4ade80;
+    }
+
+    .r-val.dim {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .r-val a {
+      color: #5eead4;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .r-val a:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+
+    /* ─── Progress Bar ─── */
+    .prog-wrap {
+      padding: 0 24px 20px;
+    }
+
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .prog-meta span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .prog-meta .prog-pct {
+      color: #5eead4;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .prog-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, #2563eb, #5eead4);
+      transition: width 1s ease;
+    }
+
+    /* ─── Footer ─── */
+    .footer {
+      padding: 20px 24px;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .footer p {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.2);
+      letter-spacing: 0.5px;
+    }
+
+    .footer a {
+      color: rgba(255, 255, 255, 0.35);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      color: #5eead4;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 600px) {
+      .nav {
+        padding: 16px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .heading {
+        font-size: 28px;
+      }
+
+      .input-wrap {
+        flex-direction: column;
+      }
+
+      .btn-check {
+        width: 100%;
+      }
+
+      .results-body {
+        padding: 4px 16px 16px;
+      }
+
+      .prog-wrap {
+        padding: 0 16px 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background -->
+  <div class="bg-arc">
+    <div class="arc-line"></div>
+  </div>
+
+  <div class="app">
+
+    <!-- Nav -->
+    <nav class="nav">
+      <a href="#" class="nav-brand">
+        <!-- Arc Logo SVG (stylized A) -->
+        <div class="nav-logo">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" fill="none" />
+            <path d="M14 28L20 12L26 28" stroke="#fff" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <line x1="16" y1="23" x2="24" y2="23" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div style="display:flex;flex-direction:column;line-height:1.1">
+          <span class="nav-title">Arc</span>
+          <span
+            style="font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:2px;text-transform:uppercase">ZAMIN
+            BALDNAD</span>
+        </div>
+      </a>
+      <ul class="nav-links">
+        <li><a href="https://docs.arc.network" target="_blank">Docs</a></li>
+        <li><a href="https://testnet.arcscan.app" target="_blank">Explorer</a></li>
+        <li><a href="https://arc.network" target="_blank" class="btn-outline">Arc Network</a></li>
+      </ul>
+    </nav>
+
+    <!-- Main -->
+    <main class="main">
+      <div class="tag">{ ARC }</div>
+      <h1 class="heading">Early Wallet<br />Checker</h1>
+      <p class="subtext">Find out when your wallet first joined the Arc Testnet.</p>
+
+      <div class="input-wrap">
+        <input type="text" id="input" class="input-field" placeholder="0x... paste your wallet address"
+          spellcheck="false" autocomplete="off" maxlength="42" />
+        <button id="btn" class="btn-check" type="button">Check</button>
+      </div>
+      <p class="error-msg" id="error"></p>
+
+      <!-- Results -->
+      <div class="hidden" id="results">
+        <div class="results-card">
+          <div class="results-header" id="r-header">
+            <span class="r-icon" id="r-icon"></span>
+            <div>
+              <h3 id="r-title"></h3>
+              <p id="r-subtitle"></p>
+            </div>
+          </div>
+          <div class="results-body">
+            <div class="r-row">
+              <span class="r-label">Joined</span>
+              <span class="r-val highlight" id="r-joined">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">First Tx Block</span>
+              <span class="r-val" id="r-block">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">Transactions</span>
+              <span class="r-val" id="r-txcount">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">Balance</span>
+              <span class="r-val green" id="r-balance">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">Type</span>
+              <span class="r-val" id="r-type">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">First Tx</span>
+              <span class="r-val" id="r-txhash">—</span>
+            </div>
+            <div class="r-row">
+              <span class="r-label">Explorer</span>
+              <span class="r-val" id="r-explorer">—</span>
+            </div>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-meta">
+              <span>Earliness</span>
+              <span class="prog-pct" id="prog-pct">0%</span>
+            </div>
+            <div class="prog-track">
+              <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Arc Testnet Early Wallet Checker — <a href="https://testnet.arcscan.app" target="_blank">arcscan.app</a></p>
+    </footer>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const btn = document.getElementById('btn');
+    const errorEl = document.getElementById('error');
+    const resultsEl = document.getElementById('results');
+
+    input.addEventListener('input', () => {
+      input.classList.remove('err');
+      errorEl.textContent = '';
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+
+    btn.addEventListener('click', async () => {
+      const addr = input.value.trim();
+      errorEl.textContent = '';
+      resultsEl.classList.add('hidden');
+
+      if (!addr) return showErr('Enter a wallet address');
+      if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) return showErr('Invalid address — must be 0x + 40 hex characters');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span> Checking...';
+
+      try {
+        const res = await fetch(`/api/check?address=${addr}`);
+        const data = await res.json();
+
+        if (data.error) {
+          showErr(data.error);
+        } else {
+          displayResults(data);
+        }
+      } catch (e) {
+        showErr('Could not reach server — is app.py running?');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Check';
+    });
+
+    function showErr(msg) {
+      input.classList.add('err');
+      errorEl.textContent = msg;
+    }
+
+    function displayResults(d) {
+      const header = document.getElementById('r-header');
+      const icon = document.getElementById('r-icon');
+      const title = document.getElementById('r-title');
+      const subtitle = document.getElementById('r-subtitle');
+
+      const hasActivity = d.firstTxDate !== null;
+      const isEarly = d.earlinessPct >= 40;
+
+      icon.style.display = 'none';
+
+      if (!hasActivity) {
+        header.className = 'results-header none';
+        title.textContent = 'NO ACTIVITY FOUND';
+        subtitle.textContent = 'This wallet has no transactions on Arc Testnet yet.';
+      } else if (isEarly) {
+        header.className = 'results-header early';
+        title.textContent = 'EARLY WALLET';
+        subtitle.textContent = 'You joined Arc Testnet early!';
+      } else {
+        header.className = 'results-header late';
+        title.textContent = 'WALLET FOUND';
+        subtitle.textContent = 'Active on Arc Testnet.';
+      }
+
+      document.getElementById('r-joined').textContent = d.firstTxDate || 'No transactions yet';
+      document.getElementById('r-block').textContent = d.firstTxBlock ? '#' + d.firstTxBlock.toLocaleString() : '—';
+      document.getElementById('r-txcount').textContent = d.txCount.toLocaleString();
+      document.getElementById('r-balance').textContent = d.balance + ' USDC';
+      document.getElementById('r-type').textContent = d.isContract ? 'Contract' : 'EOA (Wallet)';
+
+      const txHashEl = document.getElementById('r-txhash');
+      if (d.firstTxHash) {
+        const short = d.firstTxHash.slice(0, 10) + '...' + d.firstTxHash.slice(-6);
+        txHashEl.innerHTML = `<a href="${d.explorer.replace('/address/', '/tx/').replace(d.address, d.firstTxHash)}" target="_blank">${short}</a>`;
+      } else {
+        txHashEl.textContent = '—';
+      }
+
+      document.getElementById('r-explorer').innerHTML =
+        `<a href="${d.explorer}" target="_blank">View on Arcscan ↗</a>`;
+
+      // Progress bar
+      document.getElementById('prog-pct').textContent = d.earlinessPct + '%';
+      const fill = document.getElementById('prog-fill');
+      fill.style.width = '0%';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { fill.style.width = d.earlinessPct + '%'; });
+      });
+
+      resultsEl.classList.remove('hidden');
+      resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+</body>
+
+</html>
